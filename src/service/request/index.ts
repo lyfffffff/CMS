@@ -3,7 +3,7 @@ import type { AxiosInstance } from 'axios'
 import type { YYRequestConfig, YYRequestInterceptors } from './type'
 
 // 请求时出现 loading
-import { ElLoading } from 'element-plus'
+import { ElLoading, ElMessage } from 'element-plus'
 
 const DEAFULT_LOADING = true
 // 生成一个 axios 实例
@@ -56,14 +56,16 @@ class YYReuqest {
 
         const data = res.data
         if (data.returnCode === '-1001') {
-          console.log('请求失败~, 错误信息')
+          ElMessage.error(data.msg || '请求失败~')
+          return Promise.reject(data)
         } else {
           return data
         }
       },
       (err) => {
         this.loading?.close()
-        return err
+        ElMessage.error(err.message || '网络请求失败~')
+        return Promise.reject(err)
       }
     )
   }

@@ -1,5 +1,10 @@
 # Vue3 Admin 商品后台管理系统
 
+## 线上访问
+
+- 访问地址：<https://cms-2tm.pages.dev>
+- 登录账号：`coderwhy` / 密码：`123456`
+
 ## 产品简介
 
 基于 Vue3 + TypeScript + Element Plus 的企业级后台管理系统，提供用户管理、角色权限、部门组织、商品管理、数据可视化等完整功能，适用于电商、零售等业务场景的后台运营管理。
@@ -109,12 +114,34 @@ git add .
 npm run commit   # 使用 commitizen 规范提交
 git push
 ```
-### 现有账号
+
+---
+
+## 线上部署
+
+部署于 Cloudflare Pages，通过 Git 集成自动部署：推送 `main` 分支即触发 `npm run build` 并发布。
+
+后端 `http://codercba.com:5000/` 仅支持 HTTP，而 Pages 强制 HTTPS，直连会触发 Mixed Content 与跨域问题。项目通过 Cloudflare Pages Functions 自建同域代理解决：
 
 ```
-账号：coderwhy
-密码：123456
+浏览器 (https://cms-2tm.pages.dev/api/xxx)
+  -> Cloudflare Pages Functions (functions/api/[[path]].js)
+  -> http://codercba.com:5000/xxx
 ```
+
+- 前端统一请求相对路径 `/api/*`（`src/service/request/config.ts`）
+- `functions/api/[[path]].js` 拦截 `/api/*` 转发到后端；同域名无跨域，CF 服务端发请求无 Mixed Content
+- 开发环境 `/api` 由 `vue.config.js` devServer.proxy 处理，同样转发到 `http://codercba.com:5000/`
+
+### 本地预览生产行为
+
+修改 `functions/` 下的代理代码后，建议先用 wrangler 在本地模拟完整生产环境（含 Functions 代理），无需推送即可验证：
+
+```bash
+npm run preview
+```
+
+该命令会先构建生产产物，再用 wrangler 启动本地 Pages 服务，访问 <http://localhost:8788>，行为与线上完全一致。兼容性日期等配置见根目录 `wrangler.toml`。
 
 ---
 
@@ -123,6 +150,8 @@ git push
 ```
 vue3-ts-management/
 ├── .husky/              # Git hooks，commit 时执行代码校验
+├── functions/           # Cloudflare Pages Functions（/api 代理转发）
+│   └── api/[[path]].js  # 同域代理，转发到 http://codercba.com:5000
 ├── public/              # 静态资源
 ├── src/
 │   ├── assets/          # 图片、样式等静态资源
@@ -154,7 +183,8 @@ vue3-ts-management/
 ├── commitlint.config.js # Commit 提交规范
 ├── package.json
 ├── tsconfig.json
-└── vue.config.js        # Vue CLI 配置（代理、别名）
+├── vue.config.js        # Vue CLI 配置（代理、别名）
+└── wrangler.toml        # Cloudflare Pages 本地预览配置（兼容性日期）
 ```
 
 ---
